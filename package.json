@@ -2,8 +2,12 @@
   "name": "mercurial-workbench",
   "displayName": "Mercurial Workbench",
   "description": "Mercurial source control and a changeset graph for Visual Studio Code.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "local-tools",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/led333/mercurial-workbench.git"
+  },
   "license": "UNLICENSED",
   "private": true,
   "icon": "media/icon.png",
@@ -28,7 +32,7 @@
     "watch": "tsc -p . --watch",
     "test": "npm run compile && node --test",
     "vscode:prepublish": "npm run compile",
-    "package": "vsce package --allow-missing-repository --skip-license --no-dependencies"
+    "package": "vsce package --skip-license --no-dependencies"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
@@ -79,6 +83,11 @@
           "default": "hg",
           "scope": "machine",
           "description": "Path to the Mercurial executable. The default uses PATH on the extension host."
+        },
+        "hg.inlineBlame.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the author, date and changeset summary beside the current line in Mercurial files."
         },
         "hg.historyPageSize": {
           "type": "integer",

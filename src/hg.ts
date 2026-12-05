@@ -3,9 +3,11 @@ import { access, realpath } from 'node:fs/promises';
 import * as path from 'node:path';
 
 export const nullNode = '0'.repeat(40);
+export const workingNode = 'f'.repeat(40);
 const rebaseConfig = ['--config', 'extensions.rebase='];
 const mergeTool = ['--tool', 'internal:merge'];
 const json = ['--template', 'json'];
+const annotationTemplate = "{if(lines, lines % '{dict(line, node, date, user, desc=desc|firstline)|json}\\n')}";
 
 export interface Changeset {
   node: string;
@@ -24,6 +26,14 @@ export interface FileChange {
   path: string;
   status: 'M' | 'A' | 'R' | '!' | '?';
   source?: string;
+}
+
+export interface AnnotatedLine {
+  line: string;
+  node: string;
+  date: Changeset['date'];
+  user: string;
+  desc: string;
 }
 
 export interface Branch {
@@ -174,6 +184,11 @@ export class HgRepository {
 
   cat(revision: string, file: string): Promise<string> {
     return this.run(['cat', '--rev', revision, '--', filePattern(file)]);
+  }
+
+  async annotate(file: string): Promise<AnnotatedLine[]> {
+    const output = await this.run(['annotate', '--rev', 'wdir()', '--template', annotationTemplate, '--', filePattern(file)]);
+    return output ? output.trimEnd().split('\n').map(line => JSON.parse(line) as AnnotatedLine) : [];
   }
 
   add(files: string[]): Promise<string> {

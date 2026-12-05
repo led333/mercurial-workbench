@@ -1,0 +1,99 @@
+name: Build and release VSIX
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    outputs:
+      vsix: ${{ steps.version.outputs.vsix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Check release version
+        id: version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Release tag must match package.json version (v$version)."
+            exit 1
+          fi
+          echo "vsix=mercurial-workbench-$version.vsix" >> "$GITHUB_OUTPUT"
+
+      - name: Install Mercurial
+        run: |
+          python3 -m venv "$RUNNER_TEMP/mercurial"
+          "$RUNNER_TEMP/mercurial/bin/python" -m pip install --only-binary=:all: mercurial==7.2.6
+          echo "$RUNNER_TEMP/mercurial/bin" >> "$GITHUB_PATH"
+
+      - run: npm ci
+      - run: npm test
+
+      - name: Package extension
+        env:
+          VSIX: ${{ steps.version.outputs.vsix }}
+        run: |
+          npm run package
+          unzip -tq "$VSIX"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mercurial-workbench-vsix
+          path: ${{ steps.version.outputs.vsix }}
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency: release-${{ github.ref }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mercurial-workbench-vsix
+          path: release
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          VSIX: ${{ needs.build.outputs.vsix }}
+        run: |
+          asset="release/$VSIX"
+          existing="$RUNNER_TEMP/existing-release.json"
+          if gh release view "$RELEASE_TAG" --json isDraft,assets > "$existing" 2>/dev/null; then
+            if jq -e '.isDraft' "$existing" > /dev/null; then
+              gh release upload "$RELEASE_TAG" "$asset" --clobber
+              gh release edit "$RELEASE_TAG" --draft=false
+            elif ! jq -e --arg name "$VSIX" 'any(.assets[]; .name == $name)' "$existing" > /dev/null; then
+              gh release upload "$RELEASE_TAG" "$asset"
+            fi
+          else
+            flags=()
+            if [[ "$RELEASE_TAG" == *-* ]]; then
+              flags+=(--prerelease)
+            fi
+            gh release create "$RELEASE_TAG" "$asset" --verify-tag --generate-notes \
+              --title "Mercurial Workbench $RELEASE_TAG" "${flags[@]}"
+          fi

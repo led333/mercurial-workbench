@@ -4,7 +4,7 @@ const { mkdtemp, mkdir, readFile, realpath, rm, unlink, writeFile } = require('n
 const { join } = require('node:path');
 const { tmpdir } = require('node:os');
 const { test } = require('node:test');
-const { HgRepository, findRoot } = require('../out/hg');
+const { HgRepository, findRoot, workingNode } = require('../out/hg');
 const { layoutGraph } = require('../out/lanes');
 
 const executable = process.env.HG_TEST_PATH ?? 'hg';
@@ -35,6 +35,28 @@ async function addCommit(root, repository, file, content, message) {
   await repository.commit(message);
   return (await repository.workingCopy()).parents[0];
 }
+
+test('annotate preserves committed authors after local insertions and handles binary files', async t => {
+  const { root, repository, base } = await setup(t);
+  const file = '- заметки [1].txt';
+  const first = await addCommit(root, repository, file, 'first\r\nsecond\r\n', 'Write notes\n\nFull message here');
+  await writeFile(join(root, file), 'first\r\nrevised\r\n');
+  hg(root, 'commit', '--user', 'Second Author <second@example.invalid>', '--message', 'Revise notes');
+  const [second] = (await repository.workingCopy()).parents;
+  await writeFile(join(root, file), 'inserted\r\nfirst\r\nrevised\r\n');
+  const lines = await repository.annotate(file);
+
+  assert.deepEqual(lines.map(line => line.node), [workingNode, first.node, second.node]);
+  assert.deepEqual(lines.map(line => line.line), ['inserted\r\n', 'first\r\n', 'revised\r\n']);
+  assert.equal(lines[1].user, base.user);
+  assert.equal(lines[1].desc, 'Write notes');
+  assert.equal(lines[2].user, 'Second Author <second@example.invalid>');
+  assert.deepEqual(lines[2].date, second.date);
+
+  await writeFile(join(root, 'binary.dat'), Buffer.from([0, 1, 2]));
+  await repository.add(['binary.dat']);
+  assert.deepEqual(await repository.annotate('binary.dat'), []);
+});
 
 test('SCM paths, working-copy status, bookmarks and reset', async t => {
   const { root, repository, base } = await setup(t);

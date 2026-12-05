@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import { findRoot, HgRepository, shortNode } from './hg';
 import { HgResource, Repository, RevisionContent, revisionScheme } from './repository';
 import { HistoryView, historyViewId } from './history';
+import { InlineBlame } from './inlineBlame';
 import * as commands from './commands';
 
 export function activate(context: vscode.ExtensionContext): void {
@@ -37,6 +38,7 @@ export function activate(context: vscode.ExtensionContext): void {
     history.setRepositories([...repositories.values()], selected);
   }
 
+  const inlineBlame = new InlineBlame(containing);
   const history = new HistoryView(context.extensionUri, repository => {
     selected = repository;
     updateHistory();
@@ -76,7 +78,10 @@ export function activate(context: vscode.ExtensionContext): void {
           () => vscode.workspace.getConfiguration('hg').get<string>('path', 'hg').trim() || 'hg',
           line => output.appendLine(line),
         );
-        repositories.set(root, new Repository(hg, updateHistory));
+        repositories.set(root, new Repository(hg, () => {
+          updateHistory();
+          inlineBlame.refresh();
+        }));
       }
     }
 
@@ -85,6 +90,7 @@ export function activate(context: vscode.ExtensionContext): void {
       selected = editorRepository ?? repositories.values().next().value;
     }
     updateHistory();
+    inlineBlame.refresh();
     await vscode.commands.executeCommand('setContext', 'hg.available', repositories.size > 0);
     await Promise.all([...repositories.values()].map(repository => repository.refresh()));
   }
@@ -124,6 +130,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
   context.subscriptions.push(
     output,
+    inlineBlame,
     { dispose: () => repositories.forEach(repository => repository.dispose()) },
     vscode.window.registerWebviewViewProvider(historyViewId, history),
     vscode.workspace.registerTextDocumentContentProvider(revisionScheme, new RevisionContent(root => repositories.get(root))),
