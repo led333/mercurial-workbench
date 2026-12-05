@@ -59,6 +59,10 @@ export interface WorkingCopy {
   rebasing: boolean;
 }
 
+export function hasPendingBranch(state: WorkingCopy): boolean {
+  return state.branch !== (state.parents[0]?.branch ?? 'default');
+}
+
 export function shortNode(node: string): string {
   return node.slice(0, 12);
 }

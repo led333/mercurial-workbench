@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { HgRepository, WorkingCopy, FileChange, Changeset, shortNode, nullNode } from './hg';
+import { HgRepository, WorkingCopy, FileChange, Changeset, hasPendingBranch, shortNode, nullNode } from './hg';
 
 export interface HgResource extends vscode.SourceControlResourceState {
   repository: Repository;
@@ -156,11 +156,17 @@ export class Repository implements vscode.Disposable {
       this.resource(files.find(change => change.path === file) ?? { path: file, status: 'M' }, true),
     );
     this.scm.count = this.changes.resourceStates.length + this.conflicts.resourceStates.length + this.untracked.resourceStates.length;
+    const pendingBranch = state && hasPendingBranch(state);
+    const bookmark = this.activeBookmark;
     this.scm.statusBarCommands = state ? [
       {
         command: 'hg.switch',
-        title: `$(git-branch) ${this.activeBookmark ?? state.branch}`,
-        tooltip: this.activeBookmark ? `Bookmark ${this.activeBookmark} · branch ${state.branch}` : `Branch ${state.branch}`,
+        title: `$(git-branch) ${pendingBranch ? state.branch : bookmark ?? state.branch}`,
+        tooltip: [
+          `Branch ${state.branch}`,
+          bookmark && `bookmark ${bookmark}`,
+          pendingBranch && 'first commit pending',
+        ].filter(Boolean).join(' · '),
         arguments: [this.uri],
       },
       {

@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { Branch, Changeset, FileChange, HgError, WorkingCopy, firstLine, shortNode } from './hg';
+import { Branch, Changeset, FileChange, HgError, WorkingCopy, firstLine, hasPendingBranch, shortNode } from './hg';
 import { HgResource, Repository, fileLabels } from './repository';
 
 interface TargetItem extends vscode.QuickPickItem {
@@ -8,6 +8,14 @@ interface TargetItem extends vscode.QuickPickItem {
 }
 
 export async function chooseTarget(repository: Repository, placeHolder: string): Promise<TargetItem | undefined> {
+  const items = await referenceTargets(repository);
+  if (!items.length) {
+    throw new Error('This repository has no changesets to select.');
+  }
+  return vscode.window.showQuickPick(items, { placeHolder, matchOnDescription: true, matchOnDetail: true });
+}
+
+async function referenceTargets(repository: Repository): Promise<TargetItem[]> {
   const { branches, heads } = await repository.hg.references();
   const headItems: TargetItem[] = branches.flatMap(branch => {
     const branchHeads = heads.filter(head => head.branch === branch.branch);
@@ -22,11 +30,7 @@ export async function chooseTarget(repository: Repository, placeHolder: string):
     node: bookmark.node,
     updateName: bookmark.bookmark,
   }));
-  const items = [...bookmarks, ...headItems];
-  if (!items.length) {
-    throw new Error('This repository has no changesets to select.');
-  }
-  return vscode.window.showQuickPick(items, { placeHolder, matchOnDescription: true, matchOnDetail: true });
+  return [...bookmarks, ...headItems];
 }
 
 function branchItem(branch: Branch, head?: Changeset): TargetItem {
@@ -54,7 +58,10 @@ function requireReady(state: WorkingCopy): void {
 
 function requireClean(state: WorkingCopy): void {
   requireReady(state);
-  if (state.files.some(file => file.status !== '?') || state.branch !== (state.parents[0]?.branch ?? 'default')) {
+  if (hasPendingBranch(state)) {
+    throw new Error('Make the first commit on the new named branch or use Reset Working Copy before continuing.');
+  }
+  if (state.files.some(file => file.status !== '?')) {
     throw new Error('Commit or discard tracked changes before continuing.');
   }
 }
@@ -161,9 +168,27 @@ export async function push(repository: Repository, newBranch: boolean): Promise<
 }
 
 export async function switchTo(repository: Repository): Promise<void> {
-  const target = await chooseTarget(repository, 'Select a branch head or bookmark');
-  if (target) {
-    await updateTo(repository, target.updateName, target.node);
+  type SwitchItem = vscode.QuickPickItem & { create?: 'branch' | 'bookmark' };
+  const targets = await referenceTargets(repository);
+  const items: (SwitchItem | TargetItem)[] = [
+    { label: '$(add) Create Named Branch…', create: 'branch' },
+  ];
+  if (repository.state?.parents.length) {
+    items.push({ label: '$(bookmark) Create Bookmark…', create: 'bookmark' });
+  }
+  if (targets.length) {
+    items.push({ label: 'Branches and bookmarks', kind: vscode.QuickPickItemKind.Separator });
+    items.push(...targets);
+  }
+  const choice = await vscode.window.showQuickPick(items, {
+    placeHolder: 'Create a branch or bookmark, or switch to an existing one',
+    matchOnDescription: true,
+    matchOnDetail: true,
+  });
+  if (choice && 'node' in choice) {
+    await updateTo(repository, choice.updateName, choice.node);
+  } else if (choice?.create) {
+    await createReference(repository, choice.create === 'bookmark');
   }
 }
 
@@ -179,19 +204,23 @@ async function updateTo(repository: Repository, revision: string, node = revisio
 
 export async function createReference(repository: Repository, bookmark: boolean): Promise<void> {
   const title = bookmark ? 'Create Bookmark' : 'Create Named Branch';
-  const name = await vscode.window.showInputBox({
+  const input = await vscode.window.showInputBox({
     title,
     prompt: bookmark ? 'Name for the movable reference at the current changeset' : 'Name to record on the next commit',
     validateInput: value => value.trim() ? undefined : 'Enter a name.',
   });
-  if (name?.trim()) {
+  const name = input?.trim();
+  if (name) {
     await mutate(repository, title, state => {
       requireReady(state);
       if (bookmark) {
         currentNode(state);
-        return repository.hg.bookmark(name.trim());
+        return repository.hg.bookmark(name);
       }
-      return repository.hg.branch(name.trim());
+      if (state.branch === name || state.parents[0]?.branch === name) {
+        throw new Error(`The named branch "${name}" already exists.`);
+      }
+      return repository.hg.branch(name);
     });
   }
 }

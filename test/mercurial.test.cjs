@@ -4,7 +4,7 @@ const { mkdtemp, mkdir, readFile, realpath, rm, unlink, writeFile } = require('n
 const { join } = require('node:path');
 const { tmpdir } = require('node:os');
 const { test } = require('node:test');
-const { HgRepository, findRoot, workingNode } = require('../out/hg');
+const { HgRepository, findRoot, hasPendingBranch, workingNode } = require('../out/hg');
 const { layoutGraph } = require('../out/lanes');
 
 const executable = process.env.HG_TEST_PATH ?? 'hg';
@@ -90,6 +90,26 @@ test('SCM paths, working-copy status, bookmarks and reset', async t => {
   await repository.update('notes');
   assert.equal((await repository.workingCopy()).bookmarks.find(bookmark => bookmark.active).bookmark, 'notes');
   assert.equal((await repository.history(10, [base.node])).length, 1);
+});
+
+test('a new named branch preserves edits and can be recorded with a branch-only commit', async t => {
+  const { root, repository, base } = await setup(t);
+  const file = join(root, 'base.txt');
+  await writeFile(file, 'local edit\n');
+
+  await repository.branch('feature/experiment');
+  const pending = await repository.workingCopy();
+  assert.equal(pending.branch, 'feature/experiment');
+  assert.equal(pending.parents[0].node, base.node);
+  assert.equal(hasPendingBranch(pending), true);
+  assert.equal(await readFile(file, 'utf8'), 'local edit\n');
+
+  await writeFile(file, 'original\n');
+  await repository.commit('Start feature branch');
+  const recorded = await repository.workingCopy();
+  assert.equal(recorded.parents[0].branch, 'feature/experiment');
+  assert.equal(hasPendingBranch(recorded), false);
+  assert.ok((await repository.references()).branches.some(branch => branch.branch === 'feature/experiment'));
 });
 
 test('named branches, merge conflicts and both graph edges', async t => {

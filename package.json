@@ -2,7 +2,7 @@
   "name": "mercurial-workbench",
   "displayName": "Mercurial Workbench",
   "description": "Mercurial source control and a changeset graph for Visual Studio Code.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "local-tools",
   "repository": {
     "type": "git",
@@ -61,6 +61,7 @@
       { "command": "hg.recordDelete", "title": "Record Deletion", "category": "Mercurial", "icon": "$(trash)" },
       { "command": "hg.resolve", "title": "Mark as Resolved", "category": "Mercurial", "icon": "$(check)" },
       { "command": "hg.openFile", "title": "Open File", "category": "Mercurial" },
+      { "command": "hg.gitGuide", "title": "Git to Hg Guide", "category": "Mercurial" },
       { "command": "hg.output", "title": "Show Output", "category": "Mercurial" }
     ],
     "views": {
@@ -104,9 +105,11 @@
         { "command": "hg.pull", "when": "view == hg.history", "group": "navigation@2" },
         { "command": "hg.push", "when": "view == hg.history", "group": "navigation@3" },
         { "command": "hg.refresh", "when": "view == hg.history", "group": "navigation@4" },
+        { "command": "hg.branch", "when": "view == hg.history", "group": "1_branch" },
         { "command": "hg.merge", "when": "view == hg.history", "group": "1_history@1" },
         { "command": "hg.rebase", "when": "view == hg.history", "group": "1_history@2" },
-        { "command": "hg.reset", "when": "view == hg.history", "group": "1_history@3" }
+        { "command": "hg.reset", "when": "view == hg.history", "group": "1_history@3" },
+        { "command": "hg.gitGuide", "when": "view == hg.history", "group": "2_help" }
       ],
       "scm/title": [
         { "command": "hg.commit", "when": "scmProvider == hg", "group": "navigation@1" },

@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { Branch, Bookmark, Changeset, firstLine, shortNode } from './hg';
+import { Branch, Bookmark, Changeset, firstLine, hasPendingBranch, shortNode } from './hg';
 import { layoutGraph } from './lanes';
 import { Repository } from './repository';
 
@@ -133,7 +133,8 @@ export class HistoryView implements vscode.WebviewViewProvider {
       revision: state.parents.map(parent => shortNode(parent.node)).join(' + ') || 'No changesets',
       note: state.rebasing ? 'Rebase in progress'
         : state.parents.length === 2 ? 'Merge in progress'
-        : state.unresolved.length ? 'Unresolved conflicts' : '',
+        : state.unresolved.length ? 'Unresolved conflicts'
+        : hasPendingBranch(state) ? 'First commit pending' : '',
     };
 
     let data;

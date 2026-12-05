@@ -165,6 +165,14 @@ export function activate(context: vscode.ExtensionContext): void {
 
   register('refresh', () => discover());
   register('output', () => output.show());
+  register('gitGuide', async () => {
+    const guide = vscode.Uri.joinPath(context.extensionUri, 'docs', 'git-to-hg.md');
+    try {
+      await vscode.commands.executeCommand('markdown.showPreview', guide);
+    } catch {
+      await vscode.window.showTextDocument(guide);
+    }
+  });
   register('openWorkingDiff', async (arg, file) => {
     await source(arg)?.openWorkingDiff(file as HgResource['file']);
   });
