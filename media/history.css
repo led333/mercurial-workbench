@@ -1,0 +1,212 @@
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  color: var(--vscode-sideBar-foreground);
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.summary {
+  display: grid;
+  gap: 7px;
+  padding: 7px 12px 8px;
+  border-bottom: 1px solid var(--vscode-sideBarSectionHeader-border, transparent);
+}
+
+.summary select {
+  max-width: 100%;
+  min-width: 0;
+  min-height: 23px;
+  padding-inline: 5px;
+  border: 1px solid var(--vscode-dropdown-border, transparent);
+  background: var(--vscode-dropdown-background);
+  color: var(--vscode-dropdown-foreground);
+  font: inherit;
+  font-size: 0.92em;
+}
+
+#position {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+#position:empty {
+  display: none;
+}
+
+#position .branch {
+  overflow-wrap: anywhere;
+}
+
+.revision, .author, #message {
+  color: var(--vscode-descriptionForeground);
+}
+
+.revision {
+  font-family: var(--vscode-editor-font-family), monospace;
+  font-size: 0.9em;
+}
+
+.operation {
+  color: var(--vscode-editorWarning-foreground);
+  font-size: 0.9em;
+}
+
+#message {
+  margin: 10px 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+#graph {
+  overflow-x: auto;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  gap: 5px;
+  border: 0;
+  padding: 0 12px 0 5px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.row.current {
+  background: var(--vscode-list-inactiveSelectionBackground);
+  color: var(--vscode-list-inactiveSelectionForeground, inherit);
+}
+
+.row:hover {
+  background: var(--vscode-list-hoverBackground);
+  color: var(--vscode-list-hoverForeground, inherit);
+}
+
+.row:focus-visible,
+select:focus-visible,
+.more:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+
+.subject, .author, .label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subject {
+  min-width: 0;
+  flex: 1 1 0;
+}
+
+.current .subject {
+  font-weight: 600;
+}
+
+.author {
+  min-width: 0;
+  max-width: 25%;
+  flex: 0 1 auto;
+  font-size: 0.9em;
+}
+
+.labels {
+  display: flex;
+  gap: 3px;
+  min-width: 0;
+  max-width: 46%;
+  flex: 0 1 auto;
+}
+
+.labels:empty {
+  display: none;
+}
+
+.label {
+  min-width: 0;
+  max-width: 20ch;
+  border-radius: 4px;
+  padding: 1px 5px;
+  color: var(--vscode-badge-foreground);
+  background: var(--vscode-badge-background);
+  font-size: 0.85em;
+}
+
+.label.bookmark {
+  color: var(--vscode-button-secondaryForeground);
+  background: var(--vscode-button-secondaryBackground);
+}
+
+.label.tag {
+  color: var(--vscode-descriptionForeground);
+  background: transparent;
+  border: 1px solid var(--vscode-widget-border, var(--vscode-badge-background));
+}
+
+.more {
+  display: block;
+  margin: 6px 12px 10px;
+  padding: 3px 6px;
+  border: 0;
+  color: var(--vscode-textLink-foreground);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.more:hover {
+  color: var(--vscode-textLink-activeForeground);
+  text-decoration: underline;
+}
+
+.lanes {
+  flex: none;
+  overflow: visible;
+}
+
+.edge {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+}
+
+.dot {
+  fill: currentColor;
+}
+
+.dot.parent {
+  fill: var(--vscode-sideBar-background);
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.lane-0 { color: var(--vscode-charts-blue, #3794ff); }
+.lane-1 { color: var(--vscode-charts-orange, #d18616); }
+.lane-2 { color: var(--vscode-charts-purple, #b180d7); }
+.lane-3 { color: var(--vscode-charts-green, #388a34); }
+.lane-4 { color: var(--vscode-charts-red, #e8696b); }
+.lane-5 { color: var(--vscode-charts-yellow, #c0a736); }
+
+@media (max-width: 250px) {
+  .author {
+    display: none;
+  }
+}

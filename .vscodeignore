@@ -1,0 +1,10 @@
+.vscode/**
+src/**
+test/**
+AGENTS.md
+tsconfig.json
+package-lock.json
+.gitignore
+.editorconfig
+**/*.map
+**/*.vsix

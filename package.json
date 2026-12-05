@@ -1,0 +1,134 @@
+{
+  "name": "mercurial-workbench",
+  "displayName": "Mercurial Workbench",
+  "description": "Mercurial source control and a changeset graph for Visual Studio Code.",
+  "version": "0.1.0",
+  "publisher": "local-tools",
+  "license": "UNLICENSED",
+  "private": true,
+  "icon": "media/icon.png",
+  "engines": {
+    "vscode": "^1.95.0",
+    "node": ">=22"
+  },
+  "categories": ["SCM Providers"],
+  "keywords": ["mercurial", "hg", "source control", "graph"],
+  "main": "./out/extension.js",
+  "extensionKind": ["workspace"],
+  "activationEvents": ["onStartupFinished"],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Mercurial reads repository configuration, which can run hooks and extensions."
+    },
+    "virtualWorkspaces": false
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "watch": "tsc -p . --watch",
+    "test": "npm run compile && node --test",
+    "vscode:prepublish": "npm run compile",
+    "package": "vsce package --allow-missing-repository --skip-license --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "1.95.0",
+    "@vscode/vsce": "3.9.2",
+    "typescript": "~5.9.3"
+  },
+  "contributes": {
+    "commands": [
+      { "command": "hg.refresh", "title": "Refresh", "category": "Mercurial", "icon": "$(refresh)" },
+      { "command": "hg.commit", "title": "Commit", "category": "Mercurial", "icon": "$(check)" },
+      { "command": "hg.pull", "title": "Pull and Update", "category": "Mercurial", "icon": "$(arrow-down)" },
+      { "command": "hg.pullOnly", "title": "Pull Changesets Only", "category": "Mercurial" },
+      { "command": "hg.push", "title": "Push Current Changeset", "category": "Mercurial", "icon": "$(arrow-up)" },
+      { "command": "hg.pushNewBranch", "title": "Push New Named Branch…", "category": "Mercurial" },
+      { "command": "hg.switch", "title": "Switch Branch or Bookmark…", "category": "Mercurial", "icon": "$(git-branch)" },
+      { "command": "hg.bookmark", "title": "Create Bookmark…", "category": "Mercurial" },
+      { "command": "hg.branch", "title": "Create Named Branch…", "category": "Mercurial" },
+      { "command": "hg.reset", "title": "Reset Working Copy…", "category": "Mercurial" },
+      { "command": "hg.merge", "title": "Merge into Current Changeset…", "category": "Mercurial" },
+      { "command": "hg.mergeAbort", "title": "Abort Merge…", "category": "Mercurial" },
+      { "command": "hg.rebase", "title": "Rebase Current Line of Changesets…", "category": "Mercurial" },
+      { "command": "hg.rebaseContinue", "title": "Continue Rebase", "category": "Mercurial" },
+      { "command": "hg.rebaseAbort", "title": "Abort Rebase…", "category": "Mercurial" },
+      { "command": "hg.add", "title": "Track File", "category": "Mercurial", "icon": "$(add)" },
+      { "command": "hg.recordDelete", "title": "Record Deletion", "category": "Mercurial", "icon": "$(trash)" },
+      { "command": "hg.resolve", "title": "Mark as Resolved", "category": "Mercurial", "icon": "$(check)" },
+      { "command": "hg.openFile", "title": "Open File", "category": "Mercurial" },
+      { "command": "hg.output", "title": "Show Output", "category": "Mercurial" }
+    ],
+    "views": {
+      "scm": [
+        {
+          "type": "webview",
+          "id": "hg.history",
+          "name": "Mercurial History",
+          "icon": "media/view.svg",
+          "contextualTitle": "Mercurial History",
+          "when": "hg.available"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Mercurial",
+      "properties": {
+        "hg.path": {
+          "type": "string",
+          "default": "hg",
+          "scope": "machine",
+          "description": "Path to the Mercurial executable. The default uses PATH on the extension host."
+        },
+        "hg.historyPageSize": {
+          "type": "integer",
+          "default": 75,
+          "minimum": 10,
+          "maximum": 250,
+          "description": "Number of changesets loaded at a time in Mercurial History."
+        }
+      }
+    },
+    "menus": {
+      "view/title": [
+        { "command": "hg.switch", "when": "view == hg.history", "group": "navigation@1" },
+        { "command": "hg.pull", "when": "view == hg.history", "group": "navigation@2" },
+        { "command": "hg.push", "when": "view == hg.history", "group": "navigation@3" },
+        { "command": "hg.refresh", "when": "view == hg.history", "group": "navigation@4" },
+        { "command": "hg.merge", "when": "view == hg.history", "group": "1_history@1" },
+        { "command": "hg.rebase", "when": "view == hg.history", "group": "1_history@2" },
+        { "command": "hg.reset", "when": "view == hg.history", "group": "1_history@3" }
+      ],
+      "scm/title": [
+        { "command": "hg.commit", "when": "scmProvider == hg", "group": "navigation@1" },
+        { "command": "hg.refresh", "when": "scmProvider == hg", "group": "navigation@2" },
+        { "command": "hg.switch", "when": "scmProvider == hg", "group": "1_branch@1" },
+        { "command": "hg.bookmark", "when": "scmProvider == hg", "group": "1_branch@2" },
+        { "command": "hg.branch", "when": "scmProvider == hg", "group": "1_branch@3" },
+        { "command": "hg.pull", "when": "scmProvider == hg", "group": "2_remote@1" },
+        { "command": "hg.pullOnly", "when": "scmProvider == hg", "group": "2_remote@2" },
+        { "command": "hg.push", "when": "scmProvider == hg", "group": "2_remote@3" },
+        { "command": "hg.pushNewBranch", "when": "scmProvider == hg", "group": "2_remote@4" },
+        { "command": "hg.merge", "when": "scmProvider == hg", "group": "3_history@1" },
+        { "command": "hg.rebase", "when": "scmProvider == hg", "group": "3_history@2" },
+        { "command": "hg.reset", "when": "scmProvider == hg", "group": "3_history@3" },
+        { "command": "hg.mergeAbort", "when": "scmProvider == hg", "group": "4_conflicts@1" },
+        { "command": "hg.rebaseContinue", "when": "scmProvider == hg", "group": "4_conflicts@2" },
+        { "command": "hg.rebaseAbort", "when": "scmProvider == hg", "group": "4_conflicts@3" },
+        { "command": "hg.output", "when": "scmProvider == hg", "group": "5_output" }
+      ],
+      "scm/resourceState/context": [
+        { "command": "hg.add", "when": "scmProvider == hg && scmResourceState == unknown", "group": "inline" },
+        { "command": "hg.recordDelete", "when": "scmProvider == hg && scmResourceState == missing", "group": "inline" },
+        { "command": "hg.resolve", "when": "scmProvider == hg && scmResourceState == conflict", "group": "inline" },
+        { "command": "hg.openFile", "when": "scmProvider == hg && scmResourceState != missing && scmResourceState != removed", "group": "navigation" }
+      ],
+      "commandPalette": [
+        { "command": "hg.add", "when": "false" },
+        { "command": "hg.recordDelete", "when": "false" },
+        { "command": "hg.resolve", "when": "false" },
+        { "command": "hg.openFile", "when": "false" }
+      ]
+    }
+  }
+}
