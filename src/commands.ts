@@ -119,7 +119,7 @@ export async function commit(repository: Repository): Promise<void> {
       throw new Error('Mark resolved files before committing.');
     }
     if (state.files.some(file => file.status === '!')) {
-      throw new Error('Use Record Deletion on missing files before committing.');
+      throw new Error('Use Record All Deletions (+) in Changes or Record Deletion on individual missing files before committing.');
     }
     await repository.hg.commit(message);
     if (input.value === message) {
@@ -337,7 +337,9 @@ export async function abortMerge(repository: Repository): Promise<void> {
   }
 }
 
-export async function changeFiles(resources: HgResource[], action: 'add' | 'recordDelete' | 'markResolved'): Promise<void> {
+type FileAction = 'add' | 'recordDelete' | 'markResolved';
+
+export async function changeFiles(resources: HgResource[], action: FileAction): Promise<void> {
   const byRepository = new Map<Repository, string[]>();
   for (const resource of resources) {
     const paths = byRepository.get(resource.repository) ?? [];
@@ -345,24 +347,32 @@ export async function changeFiles(resources: HgResource[], action: 'add' | 'reco
     byRepository.set(resource.repository, paths);
   }
   for (const [repository, paths] of byRepository) {
-    await mutate(repository, 'Updating file status', state => {
-      const expected = action === 'add' ? '?' : '!';
-      const eligible = action === 'markResolved' ? new Set(state.unresolved) : new Set(
-        state.files.filter(file => file.status === expected).map(file => file.path),
-      );
-      const selected = [...new Set(paths.filter(file => eligible.has(file)))];
-      if (!selected.length) {
-        throw new Error('The selected files changed status. Refresh Source Control and try again.');
-      }
-      return repository.hg[action](selected);
-    });
+    await changeFileStatus(repository, action, paths);
   }
 }
 
+export async function changeFileStatus(repository: Repository, action: FileAction, paths?: string[]): Promise<void> {
+  await mutate(repository, 'Updating file status', async state => {
+    const unresolved = new Set(state.unresolved);
+    const expected = action === 'add' ? '?' : '!';
+    const eligible = action === 'markResolved' ? unresolved : new Set(
+      state.files.filter(file => file.status === expected && !unresolved.has(file.path)).map(file => file.path),
+    );
+    const selected = paths ? [...new Set(paths.filter(file => eligible.has(file)))] : [...eligible];
+    if (selected.length) {
+      await repository.hg[action](selected);
+    } else if (paths) {
+      throw new Error('The selected files changed status. Refresh Source Control and try again.');
+    }
+  });
+}
+
+export const changesetActions = ['details', 'copy', 'update', 'merge', 'rebase', 'reset', 'backout'] as const;
+type ChangesetAction = (typeof changesetActions)[number];
+
 export async function showChangeset(repository: Repository, revision: Changeset): Promise<void> {
   const files = await repository.hg.changedFiles(revision);
-  type Action = 'details' | 'copy' | 'update' | 'merge' | 'rebase' | 'reset' | 'backout';
-  type Item = vscode.QuickPickItem & { action?: Action; file?: FileChange };
+  type Item = vscode.QuickPickItem & { action?: ChangesetAction; file?: FileChange };
   const actions: Item[] = [
     { label: '$(info) Commit details', action: 'details', description: revision.phase },
     { label: '$(copy) Copy changeset hash', action: 'copy' },
@@ -386,10 +396,13 @@ export async function showChangeset(repository: Repository, revision: Changeset)
 
   if (choice?.file) {
     await repository.openRevisionDiff(revision, choice.file);
-    return;
+  } else if (choice?.action) {
+    await runChangesetAction(repository, revision, choice.action);
   }
+}
 
-  switch (choice?.action) {
+export async function runChangesetAction(repository: Repository, revision: Changeset, action: ChangesetAction): Promise<void> {
+  switch (action) {
     case 'details':
       await vscode.window.showInformationMessage(firstLine(revision.desc), {
         modal: true,
@@ -421,6 +434,9 @@ export async function showChangeset(repository: Repository, revision: Changeset)
       await resetTo(repository, revision.node);
       break;
     case 'backout': {
+      if (revision.parents.length >= 2) {
+        return;
+      }
       const message = `Backout ${shortNode(revision.node)}: ${firstLine(revision.desc)}`;
       await mutate(repository, 'Applying backout', async state => {
         requireClean(state);

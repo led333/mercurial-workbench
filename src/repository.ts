@@ -76,6 +76,10 @@ export class Repository implements vscode.Disposable {
     return path.basename(this.hg.root) || this.hg.root;
   }
 
+  ownsFileGroup(group: unknown): boolean {
+    return group === this.untracked || group === this.changes;
+  }
+
   get activeBookmark(): string | undefined {
     return this.state?.bookmarks.find(bookmark => bookmark.active)?.bookmark;
   }

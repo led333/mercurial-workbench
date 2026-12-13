@@ -73,7 +73,7 @@ body {
   overflow-x: auto;
 }
 
-.row {
+.row, .file-row {
   display: flex;
   align-items: center;
   width: 100%;
@@ -94,12 +94,13 @@ body {
   color: var(--vscode-list-inactiveSelectionForeground, inherit);
 }
 
-.row:hover {
+.row:hover, button.file-row:hover {
   background: var(--vscode-list-hoverBackground);
   color: var(--vscode-list-hoverForeground, inherit);
 }
 
 .row:focus-visible,
+.file-row:focus-visible,
 select:focus-visible,
 .more:focus-visible {
   outline: 1px solid var(--vscode-focusBorder);
@@ -116,6 +117,61 @@ select:focus-visible,
   min-width: 0;
   flex: 1 1 0;
 }
+
+.chevron {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin-right: 3px;
+  border: solid var(--vscode-descriptionForeground);
+  border-width: 0 1px 1px 0;
+  transform: rotate(-45deg);
+}
+
+.row[aria-expanded="true"] .chevron {
+  transform: rotate(45deg);
+}
+
+.file-row {
+  height: 23px;
+}
+
+.file-path {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  gap: 5px;
+  padding-left: 12px;
+  overflow: hidden;
+}
+
+.file-name, .file-directory {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-name {
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
+.file-directory, .file-message {
+  color: var(--vscode-descriptionForeground);
+}
+
+.file-message {
+  cursor: default;
+}
+
+.file-status {
+  flex: none;
+  color: var(--vscode-descriptionForeground);
+}
+
+.status-A { color: var(--vscode-gitDecoration-addedResourceForeground, var(--vscode-descriptionForeground)); }
+.status-M { color: var(--vscode-gitDecoration-modifiedResourceForeground, var(--vscode-descriptionForeground)); }
+.status-R { color: var(--vscode-gitDecoration-deletedResourceForeground, var(--vscode-descriptionForeground)); }
 
 .current .subject {
   font-weight: 600;

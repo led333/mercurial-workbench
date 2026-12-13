@@ -2,7 +2,7 @@
   "name": "mercurial-workbench",
   "displayName": "Mercurial Workbench",
   "description": "Mercurial source control and a changeset graph for Visual Studio Code.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "local-tools",
   "repository": {
     "type": "git",
@@ -58,9 +58,18 @@
       { "command": "hg.rebaseContinue", "title": "Continue Rebase", "category": "Mercurial" },
       { "command": "hg.rebaseAbort", "title": "Abort Rebase…", "category": "Mercurial" },
       { "command": "hg.add", "title": "Track File", "category": "Mercurial", "icon": "$(add)" },
+      { "command": "hg.addAll", "title": "Track All Untracked Files", "category": "Mercurial", "icon": "$(add)" },
       { "command": "hg.recordDelete", "title": "Record Deletion", "category": "Mercurial", "icon": "$(trash)" },
+      { "command": "hg.recordDeleteAll", "title": "Record All Deletions", "category": "Mercurial", "icon": "$(add)" },
       { "command": "hg.resolve", "title": "Mark as Resolved", "category": "Mercurial", "icon": "$(check)" },
       { "command": "hg.openFile", "title": "Open File", "category": "Mercurial" },
+      { "command": "hg.history.details", "title": "Commit Details", "category": "Mercurial" },
+      { "command": "hg.history.copy", "title": "Copy Changeset Hash", "category": "Mercurial" },
+      { "command": "hg.history.update", "title": "Update to This Changeset", "category": "Mercurial" },
+      { "command": "hg.history.merge", "title": "Merge into Current Changeset", "category": "Mercurial" },
+      { "command": "hg.history.rebase", "title": "Rebase Current Line onto This Changeset", "category": "Mercurial" },
+      { "command": "hg.history.reset", "title": "Reset Working Copy Here…", "category": "Mercurial" },
+      { "command": "hg.history.backout", "title": "Back Out This Changeset", "category": "Mercurial" },
       { "command": "hg.gitGuide", "title": "Git to Hg Guide", "category": "Mercurial" },
       { "command": "hg.output", "title": "Show Output", "category": "Mercurial" }
     ],
@@ -129,6 +138,19 @@
         { "command": "hg.rebaseAbort", "when": "scmProvider == hg", "group": "4_conflicts@3" },
         { "command": "hg.output", "when": "scmProvider == hg", "group": "5_output" }
       ],
+      "webview/context": [
+        { "command": "hg.history.details", "when": "webviewId == hg.history && webviewSection == changeset", "group": "1_details@1" },
+        { "command": "hg.history.copy", "when": "webviewId == hg.history && webviewSection == changeset", "group": "1_details@2" },
+        { "command": "hg.history.update", "when": "webviewId == hg.history && webviewSection == changeset", "group": "2_history@1" },
+        { "command": "hg.history.merge", "when": "webviewId == hg.history && webviewSection == changeset", "group": "2_history@2" },
+        { "command": "hg.history.rebase", "when": "webviewId == hg.history && webviewSection == changeset", "group": "2_history@3" },
+        { "command": "hg.history.reset", "when": "webviewId == hg.history && webviewSection == changeset", "group": "3_undo@1" },
+        { "command": "hg.history.backout", "when": "webviewId == hg.history && webviewSection == changeset && hgCanBackout", "group": "3_undo@2" }
+      ],
+      "scm/resourceGroup/context": [
+        { "command": "hg.addAll", "when": "scmProvider == hg && scmResourceGroup == unknown", "group": "inline" },
+        { "command": "hg.recordDeleteAll", "when": "scmProvider == hg && scmResourceGroup == changes", "group": "inline" }
+      ],
       "scm/resourceState/context": [
         { "command": "hg.add", "when": "scmProvider == hg && scmResourceState == unknown", "group": "inline" },
         { "command": "hg.recordDelete", "when": "scmProvider == hg && scmResourceState == missing", "group": "inline" },
@@ -137,9 +159,18 @@
       ],
       "commandPalette": [
         { "command": "hg.add", "when": "false" },
+        { "command": "hg.addAll", "when": "false" },
         { "command": "hg.recordDelete", "when": "false" },
+        { "command": "hg.recordDeleteAll", "when": "false" },
         { "command": "hg.resolve", "when": "false" },
-        { "command": "hg.openFile", "when": "false" }
+        { "command": "hg.openFile", "when": "false" },
+        { "command": "hg.history.details", "when": "false" },
+        { "command": "hg.history.copy", "when": "false" },
+        { "command": "hg.history.update", "when": "false" },
+        { "command": "hg.history.merge", "when": "false" },
+        { "command": "hg.history.rebase", "when": "false" },
+        { "command": "hg.history.reset", "when": "false" },
+        { "command": "hg.history.backout", "when": "false" }
       ]
     }
   }

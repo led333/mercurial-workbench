@@ -42,9 +42,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const history = new HistoryView(context.extensionUri, repository => {
     selected = repository;
     updateHistory();
-  }, (repository, changeset) => {
-    void commands.showChangeset(repository, changeset).catch(report);
-  });
+  }, report);
 
   async function discover(): Promise<void> {
     if (!vscode.workspace.isTrusted) {
@@ -128,6 +126,13 @@ export function activate(context: vscode.ExtensionContext): void {
     ));
   }
 
+  function changeGroupFiles(group: unknown, action: 'add' | 'recordDelete'): Promise<void> | undefined {
+    const repository = [...repositories.values()].find(candidate => candidate.ownsFileGroup(group));
+    if (repository) {
+      return commands.changeFileStatus(repository, action);
+    }
+  }
+
   context.subscriptions.push(
     output,
     inlineBlame,
@@ -182,8 +187,18 @@ export function activate(context: vscode.ExtensionContext): void {
     }
   });
   register('add', (...args) => commands.changeFiles(resources(args), 'add'));
+  register('addAll', group => changeGroupFiles(group, 'add'));
   register('recordDelete', (...args) => commands.changeFiles(resources(args), 'recordDelete'));
+  register('recordDeleteAll', group => changeGroupFiles(group, 'recordDelete'));
   register('resolve', (...args) => commands.changeFiles(resources(args), 'markResolved'));
+  for (const action of commands.changesetActions) {
+    register(`history.${action}`, async context => {
+      const target = history.changeset(context);
+      if (target) {
+        await commands.runChangesetAction(target.repository, target.revision, action);
+      }
+    });
+  }
 
   repoCommand('commit', commands.commit);
   repoCommand('pull', repository => commands.pull(repository, true));

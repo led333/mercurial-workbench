@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
-import { Branch, Bookmark, Changeset, firstLine, hasPendingBranch, shortNode } from './hg';
+import { Branch, Bookmark, Changeset, FileChange, firstLine, hasPendingBranch, shortNode } from './hg';
 import { layoutGraph } from './lanes';
-import { Repository } from './repository';
+import { Repository, fileLabels } from './repository';
 
 export const historyViewId = 'hg.history';
 
@@ -18,12 +18,13 @@ export class HistoryView implements vscode.WebviewViewProvider {
   private scope = '';
   private limit = 0;
   private changesets: Changeset[] = [];
+  private readonly files = new Map<string, Promise<FileChange[]>>();
   private generation = 0;
 
   constructor(
     private readonly extensionUri: vscode.Uri,
     private readonly onRepositorySelected: (repository: Repository) => void,
-    private readonly onChangesetSelected: (repository: Repository, changeset: Changeset) => void,
+    private readonly onError: (error: unknown) => void,
   ) {}
 
   resolveWebviewView(view: vscode.WebviewView): void {
@@ -55,7 +56,6 @@ export class HistoryView implements vscode.WebviewViewProvider {
 </html>`;
 
     const subscription = view.webview.onDidReceiveMessage(message => {
-      const repository = this.repositories.find(candidate => candidate.hg.root === this.root);
       switch (message?.action) {
         case 'ready':
           void this.refresh();
@@ -78,13 +78,14 @@ export class HistoryView implements vscode.WebviewViewProvider {
           this.limit = (this.limit || this.pageSize()) + this.pageSize();
           void this.refresh();
           break;
-        case 'changeset': {
-          const revision = this.changesets.find(candidate => candidate.node === message.value);
-          if (repository && revision) {
-            this.onChangesetSelected(repository, revision);
+        case 'files':
+          void this.sendChangedFiles(view, message).catch(this.onError);
+          break;
+        case 'openDiff':
+          if (typeof message.path === 'string') {
+            void this.openDiff(message, message.path).catch(this.onError);
           }
           break;
-        }
       }
     });
     const visibility = view.onDidChangeVisibility(() => {
@@ -108,9 +109,69 @@ export class HistoryView implements vscode.WebviewViewProvider {
       this.scope = '';
       this.limit = 0;
       this.changesets = [];
+      this.files.clear();
       this.root = root;
     }
     void this.refresh();
+  }
+
+  changeset(context: unknown): { repository: Repository; revision: Changeset } | undefined {
+    if (!context || typeof context !== 'object' || !('hgRoot' in context) || context.hgRoot !== this.root ||
+      !('hgNode' in context) || typeof context.hgNode !== 'string') {
+      return;
+    }
+
+    const repository = this.repositories.find(candidate => candidate.hg.root === this.root);
+    const revision = this.changesets.find(candidate => candidate.node === context.hgNode);
+    if (repository && revision) {
+      return { repository, revision };
+    }
+  }
+
+  private changedFiles(repository: Repository, revision: Changeset): Promise<FileChange[]> {
+    const cached = this.files.get(revision.node);
+    if (cached) {
+      return cached;
+    }
+
+    const request = repository.hg.changedFiles(revision).catch(error => {
+      if (this.files.get(revision.node) === request) {
+        this.files.delete(revision.node);
+      }
+      throw error;
+    });
+    this.files.set(revision.node, request);
+    return request;
+  }
+
+  private async sendChangedFiles(view: vscode.WebviewView, context: unknown): Promise<void> {
+    const target = this.changeset(context);
+    if (!target) {
+      return;
+    }
+    const { repository, revision } = target;
+    let response: { files: (FileChange & { label: string })[] } | { error: string };
+    try {
+      const files = await this.changedFiles(repository, revision);
+      response = { files: files.map(file => ({ ...file, label: fileLabels[file.status] })) };
+    } catch (error) {
+      response = { error: error instanceof Error ? error.message : String(error) };
+    }
+    if (this.view === view && this.changeset(context)?.repository === repository) {
+      await view.webview.postMessage({ action: 'files', root: repository.hg.root, node: revision.node, ...response });
+    }
+  }
+
+  private async openDiff(context: unknown, path: string): Promise<void> {
+    const target = this.changeset(context);
+    if (target) {
+      const { repository, revision } = target;
+      const files = await this.changedFiles(repository, revision);
+      const file = files.find(candidate => candidate.path === path);
+      if (file && this.changeset(context)?.repository === repository) {
+        await repository.openRevisionDiff(revision, file);
+      }
+    }
   }
 
   private pageSize(): number {
@@ -166,6 +227,7 @@ export class HistoryView implements vscode.WebviewViewProvider {
             title: firstLine(changeset.desc),
             author: changeset.user,
             date: changeset.date[0],
+            canBackout: changeset.parents.length < 2,
             current: parentNodes.has(changeset.node),
             branch: changeset.branch,
             labels: [
@@ -185,6 +247,12 @@ export class HistoryView implements vscode.WebviewViewProvider {
     if (generation === this.generation) {
       if (!('rows' in data)) {
         this.changesets = [];
+      }
+      const visibleNodes = new Set(this.changesets.map(changeset => changeset.node));
+      for (const node of this.files.keys()) {
+        if (!visibleNodes.has(node)) {
+          this.files.delete(node);
+        }
       }
       await view.webview.postMessage({ ...data, repositories, root: this.root, position });
     }

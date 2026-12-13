@@ -13,7 +13,8 @@
 | Посмотреть статус и правки | `git status`, `git diff` | `hg status`, `hg diff` | **Changes**, нажми на файл для diff |
 | Посмотреть историю | `git log --graph --oneline` | `hg log -G` | **Mercurial History** |
 | Посмотреть текущую ветку и коммит | `git branch --show-current`, `git log -1` | `hg branch`, `hg parents` | Ветка или bookmark и хеш в строке состояния |
-| Добавить файл и сделать коммит | `git add FILE`, `git commit -m "Сообщение"` | `hg add FILE`, `hg commit -m "Сообщение"` | **Track File** для нового файла, затем **Commit** |
+| Добавить файл и сделать коммит | `git add FILE`, `git commit -m "Сообщение"` | `hg add FILE`, `hg commit -m "Сообщение"` | **Track File** или `+` в заголовке **Untracked**, затем **Commit** |
+| Записать удаление файла с диска | `git add -u -- FILE` | `hg remove --after FILE` | **Record Deletion** или `+` в заголовке **Changes** |
 | Начать новую линию работы | `git switch -c NAME` | `hg bookmark NAME` или `hg branch NAME` и первый коммит | **Create Bookmark** или **Create Named Branch** |
 | Переключиться | `git switch NAME` | `hg update --check NAME` | **Switch Branch or Bookmark** |
 | Получить коммиты | `git fetch` | `hg pull` | **Pull Changesets Only** |
@@ -23,7 +24,7 @@
 | Перенести свои коммиты | `git rebase REV` | `hg rebase --dest REV` | **Rebase Current Line of Changesets** |
 | Восстановить отдельный файл | `git restore FILE` | `hg revert FILE` | Команда Hg в терминале |
 | Сбросить незакоммиченные правки | `git reset --hard HEAD` | `hg update --clean .` | **Reset Working Copy** |
-| Отменить эффект коммита | `git revert REV` | `hg backout --no-commit --rev REV`, затем `hg commit` | **Back out this changeset**, затем **Commit** |
+| Отменить эффект коммита | `git revert REV` | `hg backout --no-commit --rev REV`, затем `hg commit` | Правый клик по коммиту → **Back Out This Changeset**, затем **Commit** |
 
 - **Pull и push.** `hg pull` получает коммиты и оставляет родителя рабочей копии на месте. **Pull and Update** продвигает чистую рабочую копию, когда у текущей линии есть подходящий потомок. При расхождении выбери merge или rebase. Для первой отправки именованной ветки используй **Push New Named Branch** (`hg push --new-branch -r .`). [Pull](https://mercurial-scm.org/help/commands/pull), [Push](https://mercurial-scm.org/help/commands/push)
 - **Конфликты и rebase.** После исправления файла используй **Mark as Resolved** (`hg resolve --mark FILE`). Затем сделай merge-коммит или выбери **Continue Rebase**. Для CLI можно включить rebase на один запуск через `hg --config extensions.rebase= rebase --dest REV`. Mercurial защищает коммиты в фазе `public` от rebase. [Rebase](https://mercurial-scm.org/help/commands/rebase), [Фазы](https://mercurial-scm.org/help/topics/phases)
